@@ -1,0 +1,118 @@
+# SprintLens — Forge app manifest (skeleton, pre-registration)
+#
+# Field reference (verified against developer.atlassian.com Forge
+# manifest reference, 2026-11-19):
+#   rovo:mcp -> manifest-reference/modules/rovo-mcp
+#     - exposes `action` module entries as tools; `tools` is the list
+#       of action keys to expose. An app can have at most ONE
+#       rovo:mcp module, with at most 50 tools.
+#     - tools are callable by custom agents in Rovo Studio; external
+#       MCP clients connect at https://mcp.atlassian.com/forge/<appId>
+#       (appId = the UUID part of app.id below) once a site/org admin
+#       enables external exposure for the installation — it is OFF by
+#       default.
+#   action   -> manifest-reference/modules/rovo-action
+#
+# BEFORE FIRST DEPLOY:
+#   1. Run `forge register` — it replaces the placeholder app.id below.
+#   2. The rovo:mcp tutorials require Forge CLI >= 13.3.0.
+#   3. Items marked TODO(verify-at-deploy) could not be confirmed from
+#      the public docs alone and must be checked on the dev site.
+modules:
+  rovo:mcp:
+    - key: sprintlens-mcp
+      name: SprintLens MCP
+      tools:
+        - get-sprint-health
+        - list-risks
+  action:
+    - key: get-sprint-health
+      name: Get sprint health
+      function: fn-get-sprint-health
+      actionVerb: GET
+      description: >-
+        Assesses a Jira sprint's health with the SprintLens rule
+        engine and returns the overall level (healthy / at-risk /
+        critical), a 0-100 score, progress and scope statistics, and
+        every finding — burndown vs calendar, stalled completions,
+        scope creep, blocked items, capacity overload, unassigned and
+        unestimated work, endgame crunch, stale work — each citing the
+        issues behind it. Read-only. Identify the sprint by sprintId,
+        or by boardId / projectKey to assess the board's active sprint.
+        At least one of the three inputs is required.
+      inputs:
+        # TODO(verify-at-deploy): ids are typed as strings (the docs'
+        # examples only exercise string inputs); handlers coerce them
+        # to integers. Confirm optional-input behaviour on the dev site.
+        sprintId:
+          title: Sprint ID
+          type: string
+          required: false
+          description: Jira sprint id, e.g. "102". Takes precedence over boardId and projectKey.
+        boardId:
+          title: Board ID
+          type: string
+          required: false
+          description: Jira Software board id, e.g. "7". Selects the board's active sprint.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key, e.g. "PAY". Selects the active sprint on the project's first board.
+    - key: list-risks
+      name: List sprint risks
+      function: fn-list-risks
+      actionVerb: GET
+      description: >-
+        Lists only the risk findings for a Jira sprint (the SprintLens
+        rule engine without the full health snapshot). Filter with
+        minSeverity ("blocker", "warning" or "info"; default
+        "warning") and optionally a single ruleId such as
+        "blocked-item" or "scope-creep". Read-only. Identify the
+        sprint by sprintId, or by boardId / projectKey to assess the
+        board's active sprint. At least one of the three inputs is
+        required.
+      inputs:
+        sprintId:
+          title: Sprint ID
+          type: string
+          required: false
+          description: Jira sprint id, e.g. "102". Takes precedence over boardId and projectKey.
+        boardId:
+          title: Board ID
+          type: string
+          required: false
+          description: Jira Software board id, e.g. "7". Selects the board's active sprint.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key, e.g. "PAY". Selects the active sprint on the project's first board.
+        minSeverity:
+          title: Minimum severity
+          type: string
+          required: false
+          description: One of "blocker", "warning", "info". Defaults to "warning".
+        ruleId:
+          title: Rule ID
+          type: string
+          required: false
+          description: Optional rule filter, e.g. "capacity-overload".
+  function:
+    - key: fn-get-sprint-health
+      handler: index.getSprintHealth
+    - key: fn-list-risks
+      handler: index.listRisks
+permissions:
+  scopes:
+    # SprintLens tools are read-only by design; no write scope is requested.
+    - read:jira-work
+    # TODO(verify-at-deploy): confirm on the dev site that the Jira
+    # Software agile endpoints (boards / sprints) are fully covered by
+    # read:jira-work for this app, with no additional scope needed.
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/REPLACE-WITH-FORGE-REGISTER-OUTPUT

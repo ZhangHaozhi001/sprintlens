@@ -355,3 +355,58 @@ describe('rendering', () => {
     assert.match(text, /No risks at or above the requested severity\./);
   });
 });
+
+describe('Codex 2026-12-13 regressions', () => {
+  it('closed sprint is not judged for endgame crunch', () => {
+    const r = evaluateSprintHealth(
+      input({
+        sprint: {
+          id: 9, name: 'Closed Sprint', state: 'closed',
+          startDate: '2026-11-01T09:00:00.000Z', endDate: '2026-11-11T09:00:00.000Z',
+          boardId: 7, projectKey: 'PAY',
+        },
+        issues: [issue({ key: 'A-1', storyPoints: 5 }), openIssue({ key: 'A-2', storyPoints: 15 })],
+      }),
+    );
+    assert.ok(!r.findings.some((f) => f.ruleId === 'endgame-crunch'));
+  });
+  it('unknown scope history reports unverified instead of a definite ratio', () => {
+    const r = evaluateSprintHealth(
+      input({
+        scopeHistoryKnown: false,
+        issues: [issue({ key: 'A-1', storyPoints: 20 }), openIssue({ key: 'A-2', storyPoints: 8, addedAfterStart: true })],
+      }),
+    );
+    assert.ok(r.findings.some((f) => f.ruleId === 'scope-creep-unverified'));
+    assert.ok(!r.findings.some((f) => f.ruleId === 'scope-creep'));
+  });
+  it('done issue without transition time does not stall on updated time', () => {
+    const r = evaluateSprintHealth(
+      input({
+        issues: [
+          issue({ key: 'A-1', storyPoints: 10, completedAt: undefined, updatedAt: '2026-11-15T08:00:00.000Z' }),
+          openIssue({ key: 'A-2', storyPoints: 10 }),
+        ],
+      }),
+    );
+    assert.ok(r.findings.some((f) => f.ruleId === 'burndown-stalled-unverified'));
+    assert.ok(!r.findings.some((f) => f.ruleId === 'burndown-stalled'));
+  });
+});
+
+describe('Codex round-2 regressions', () => {
+  it('partial completion history also reports stall unverified', () => {
+    const r = evaluateSprintHealth(
+      input({
+        completionHistoryKnown: false,
+        issues: [
+          issue({ key: 'A-1', storyPoints: 5, completedAt: '2026-11-02T09:00:00.000Z' }),
+          issue({ key: 'A-2', storyPoints: 5, completedAt: undefined }),
+          openIssue({ key: 'A-3', storyPoints: 10 }),
+        ],
+      }),
+    );
+    assert.ok(r.findings.some((f) => f.ruleId === 'burndown-stalled-unverified'));
+    assert.ok(!r.findings.some((f) => f.ruleId === 'burndown-stalled'));
+  });
+});

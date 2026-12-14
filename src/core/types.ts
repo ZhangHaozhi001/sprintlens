@@ -75,6 +75,14 @@ export interface SprintInput {
    * finding) instead of silently treating it as fine.
    */
   capacities: MemberCapacity[];
+  /** False when sprint-membership history was unavailable: scope-creep
+   *  is then reported unverified instead of as a definite ratio. */
+  scopeHistoryKnown?: boolean;
+  /** False when done issues lack status-transition timestamps. */
+  completionHistoryKnown?: boolean;
+  /** Human-readable data gaps (unresolved fields etc.), surfaced as
+   *  info findings rather than silently treated as fine. */
+  dataGaps?: string[];
   /** ISO timestamp the evaluation is performed "as of" (injected for determinism). */
   evaluatedAt: string;
 }

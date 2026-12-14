@@ -145,9 +145,24 @@ export function evaluateSprintHealth(
 
   // --- Rule: burndown stalled (active sprints only) --------------------------
   if (input.sprint.state === 'active' && elapsedRatio >= cfg.stallMinElapsedRatio) {
+    // Only true status-transition times count; `updated` also moves
+    // on non-completion edits and must not erase a stall (Codex P2).
     const completionTimes = doneIssues
-      .map((i) => Date.parse(i.completedAt ?? i.updatedAt))
+      .map((i) => Date.parse(i.completedAt ?? ''))
       .filter((t) => !Number.isNaN(t));
+    if (
+      doneIssues.length > 0 &&
+      (completionTimes.length < doneIssues.length || input.completionHistoryKnown === false)
+    ) {
+      findings.push({
+        ruleId: 'burndown-stalled-unverified',
+        severity: 'info',
+        message:
+          'Done issues carry no status-transition timestamps, so stall time cannot be verified ' +
+          'from last-update times.',
+        refs: [sprintRef],
+      });
+    } else {
     const daysSinceCompletion =
       completionTimes.length === 0
         ? ageInDays(input.sprint.startDate, input.evaluatedAt)
@@ -165,10 +180,20 @@ export function evaluateSprintHealth(
         refs: [sprintRef],
       });
     }
+    }
   }
 
   // --- Rule: scope creep ------------------------------------------------------
-  if (scopeCreepRatio > cfg.scopeCreepWarningRatio) {
+  if (input.scopeHistoryKnown === false) {
+    findings.push({
+      ruleId: 'scope-creep-unverified',
+      severity: 'info',
+      message:
+        'Sprint-membership change history was unavailable, so scope added after the start ' +
+        'cannot be verified from issue creation times.',
+      refs: [sprintRef],
+    });
+  } else if (scopeCreepRatio > cfg.scopeCreepWarningRatio) {
     findings.push({
       ruleId: 'scope-creep',
       severity: scopeCreepRatio > cfg.scopeCreepBlockerRatio ? 'blocker' : 'warning',
@@ -250,7 +275,11 @@ export function evaluateSprintHealth(
 
   // --- Rule: endgame crunch ---------------------------------------------------------------
   const daysRemaining = ageInDays(input.evaluatedAt, input.sprint.endDate);
-  if (daysRemaining <= cfg.crunchWindowDays && openRatio > cfg.crunchOpenWarningRatio) {
+  if (
+    input.sprint.state === 'active' &&
+    daysRemaining <= cfg.crunchWindowDays &&
+    openRatio > cfg.crunchOpenWarningRatio
+  ) {
     findings.push({
       ruleId: 'endgame-crunch',
       severity: openRatio > cfg.crunchOpenBlockerRatio ? 'blocker' : 'warning',
@@ -275,6 +304,10 @@ export function evaluateSprintHealth(
         });
       }
     }
+  }
+
+  for (const gap of input.dataGaps ?? []) {
+    findings.push({ ruleId: 'data-gap', severity: 'info', message: gap, refs: [sprintRef] });
   }
 
   return buildResult(input, stats, findings);

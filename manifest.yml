@@ -107,9 +107,16 @@ permissions:
   scopes:
     # SprintLens tools are read-only by design; no write scope is requested.
     - read:jira-work
-    # TODO(verify-at-deploy): confirm on the dev site that the Jira
-    # Software agile endpoints (boards / sprints) are fully covered by
-    # read:jira-work for this app, with no additional scope needed.
+    # Enhanced Sprint API (GET /rest/software/1.0/sprint/{id}/issue)
+    # requires these three scopes per the official Jira Software REST
+    # docs (Codex P1, 2026-12-14); read:jira-work alone is rejected.
+    # After adding scopes the installation must be upgraded/re-consented
+    # before the two tools and page-2 pagination can be re-verified.
+    - read:sprint:jira-software
+    - read:issue-details:jira
+    - read:jql:jira
+    # TODO(verify-at-deploy): confirm on the dev site that board/sprint
+    # discovery (agile 1.0) needs no scope beyond the four above.
 app:
   runtime:
     name: nodejs24.x

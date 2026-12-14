@@ -73,7 +73,7 @@ Level: any blocker → **CRITICAL**; else any warning → **AT RISK**; else **HE
 ## Run it locally (no Atlassian account needed)
 
 ```bash
-npm test     # unit tests over the health engine and the tool layer (node --test)
+npm test     # 42 unit tests over the health engine and the tool layer (node --test)
 npm run demo # CLI demo: both tools over constructed data via the mock source
 ```
 
@@ -96,4 +96,4 @@ forge install                    # into the developer site
 
 After install, the tools are immediately available to custom agents in Rovo Studio. To let third-party MCP clients connect, a site/org admin enables external exposure for the installation; clients then reach the tools at `https://mcp.atlassian.com/forge/<appId>` (the UUID part of `app.id`). See `skill.md` for the agent-side usage guide.
 
-Known skeleton-stage TODOs (also flagged inline as `TODO(verify-at-deploy)` / `TODO(M2)`): the story-points and flagged field ids are site-specific and must be resolved per site; sprint scope-change and completion timestamps are approximated from `created`/`updated` until the changelog mapping lands; per-member capacity has no Jira source yet, so the engine reports it as unverified.
+Known skeleton-stage TODOs (also flagged inline as `TODO(verify-at-deploy)` / `TODO(M2)`): story-points and Flagged field ids are resolved per site by field name at call time (unresolved fields are reported as gaps, never guessed); sprint scope-change and completion facts come from changelog history, and truncated/absent changelog is reported as unknown, not zero; per-member capacity has no Jira source yet, so the engine reports it as unverified. None of this has been verified against a live Jira site yet (app.id is still a placeholder).

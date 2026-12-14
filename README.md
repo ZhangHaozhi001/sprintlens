@@ -9,7 +9,7 @@ SprintLens is a Forge app whose `rovo:mcp` module exposes two tools that any MCP
 - **`get_sprint_health`** — a structured health snapshot of a sprint: overall level (`healthy` / `at-risk` / `critical`), a 0–100 score, progress and scope statistics, and every finding from the rule engine, each citing the issues behind it.
 - **`list_risks`** — just the risk findings, filterable by minimum severity and by rule.
 
-Both tools are **read-only** (the app requests only `read:jira-work`) and every number they return is computed by a deterministic rule engine over live Jira data — never hard-coded, never guessed. Where Jira cannot answer a question (per-member capacity), SprintLens says so in the result instead of assuming everything is fine.
+Both tools are **read-only** (the app requests only read scopes: `read:jira-work`, `read:sprint:jira-software`, `read:issue-details:jira`, `read:jql:jira`) and every number they return is computed by a deterministic rule engine over live Jira data — never hard-coded, never guessed. Where Jira cannot answer a question (per-member capacity), SprintLens says so in the result instead of assuming everything is fine.
 
 > Status: **skeleton (built ahead of the M3 slot in the project plan)**. The rule engine, tool layer, manifest and Forge wiring are in place and unit-tested locally against constructed data. Deploying needs an Atlassian developer site — see "Deploy once accounts exist" below.
 
